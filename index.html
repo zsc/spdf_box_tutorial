@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>原子 spdf 互动练习</title>
+    <style>
+      :root {
+        --paper: #f6f0e1;
+        --paper-strong: #fffaf0;
+        --ink: #21313c;
+        --ink-soft: #52606c;
+        --line: rgba(33, 49, 60, 0.14);
+        --accent: #2d5d4b;
+        --accent-soft: rgba(45, 93, 75, 0.12);
+        --warn: #9d5d20;
+        --warn-soft: rgba(157, 93, 32, 0.12);
+        --error: #9d3f3f;
+        --error-soft: rgba(157, 63, 63, 0.12);
+        --success: #295f47;
+        --success-soft: rgba(41, 95, 71, 0.12);
+        --shadow: 0 18px 40px rgba(43, 38, 29, 0.1);
+        --radius: 20px;
+        --radius-small: 12px;
+        --content-max: 1160px;
+        --mono: "SFMono-Regular", "Cascadia Mono", "Menlo", "Consolas", monospace;
+        --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", ui-serif, serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: var(--serif);
+        background:
+          radial-gradient(circle at top left, rgba(45, 93, 75, 0.09), transparent 24%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)),
+          repeating-linear-gradient(
+            0deg,
+            rgba(33, 49, 60, 0.03) 0,
+            rgba(33, 49, 60, 0.03) 1px,
+            transparent 1px,
+            transparent 34px
+          ),
+          var(--paper);
+        min-height: 100vh;
+      }
+
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.92em;
+        padding: 0.08em 0.32em;
+        border-radius: 6px;
+        background: rgba(33, 49, 60, 0.07);
+      }
+
+      .page {
+        max-width: var(--content-max);
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, rgba(255, 250, 240, 0.96), rgba(255, 247, 231, 0.92));
+        border: 1px solid rgba(33, 49, 60, 0.1);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(120deg, transparent 55%, rgba(45, 93, 75, 0.05) 100%),
+          radial-gradient(circle at right top, rgba(45, 93, 75, 0.08), transparent 36%);
+        pointer-events: none;
+      }
+
+      .hero-inner {
+        position: relative;
+        z-index: 1;
+        padding: 28px;
+        display: grid;
+        gap: 18px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        width: fit-content;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.92rem;
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-weight: 700;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 4vw, 3.4rem);
+        letter-spacing: 0.02em;
+      }
+
+      .subtitle {
+        max-width: 60ch;
+        line-height: 1.7;
+        color: var(--ink-soft);
+        font-size: 1.05rem;
+      }
+
+      .hero-meta {
+        display: grid;
+        grid-template-columns: 1.4fr auto;
+        gap: 16px;
+        align-items: end;
+      }
+
+      .progress-shell {
+        display: grid;
+        gap: 8px;
+      }
+
+      .progress-topline {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        font-size: 0.95rem;
+      }
+
+      .progress-bar {
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(33, 49, 60, 0.08);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, var(--accent), #648b7b);
+        transition: width 220ms ease;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(33, 49, 60, 0.14);
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink);
+        cursor: pointer;
+        transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+      }
+
+      .button:hover:not(:disabled),
+      .button:focus-visible:not(:disabled) {
+        transform: translateY(-1px);
+        border-color: rgba(45, 93, 75, 0.4);
+        background: rgba(255, 255, 255, 0.96);
+      }
+
+      .button:focus-visible {
+        outline: 2px solid rgba(45, 93, 75, 0.28);
+        outline-offset: 2px;
+      }
+
+      .button:disabled {
+        opacity: 0.52;
+        cursor: not-allowed;
+      }
+
+      .button-primary {
+        background: linear-gradient(180deg, rgba(45, 93, 75, 0.96), rgba(39, 81, 66, 0.96));
+        color: #fffaf2;
+        border-color: rgba(45, 93, 75, 0.65);
+      }
+
+      .button-primary:hover:not(:disabled),
+      .button-primary:focus-visible:not(:disabled) {
+        background: linear-gradient(180deg, rgba(39, 81, 66, 0.98), rgba(31, 67, 54, 0.98));
+      }
+
+      .button-soft {
+        background: var(--paper-strong);
+      }
+
+      .layout {
+        margin-top: 22px;
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        gap: 22px;
+        align-items: start;
+      }
+
+      .panel {
+        background: rgba(255, 250, 240, 0.92);
+        border: 1px solid rgba(33, 49, 60, 0.1);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .nav-panel {
+        position: sticky;
+        top: 16px;
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .nav-title {
+        font-size: 1rem;
+      }
+
+      .stepper {
+        display: grid;
+        gap: 8px;
+      }
+
+      .stepper-button {
+        text-align: left;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(33, 49, 60, 0.1);
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink);
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 10px;
+        align-items: start;
+      }
+
+      .stepper-button:hover:not(:disabled),
+      .stepper-button:focus-visible:not(:disabled) {
+        border-color: rgba(45, 93, 75, 0.28);
+      }
+
+      .stepper-button:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      .stepper-button.active {
+        background: rgba(45, 93, 75, 0.1);
+        border-color: rgba(45, 93, 75, 0.34);
+      }
+
+      .step-index {
+        font-family: var(--mono);
+        font-size: 0.92rem;
+        padding-top: 1px;
+      }
+
+      .step-text {
+        display: grid;
+        gap: 3px;
+      }
+
+      .step-title {
+        font-size: 0.97rem;
+        line-height: 1.35;
+      }
+
+      .step-status {
+        font-size: 0.84rem;
+        color: var(--ink-soft);
+      }
+
+      .step-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        margin-top: 7px;
+        background: rgba(33, 49, 60, 0.18);
+      }
+
+      .step-dot.done {
+        background: var(--success);
+      }
+
+      .step-dot.current {
+        background: var(--accent);
+      }
+
+      .nav-summary {
+        padding-top: 6px;
+        border-top: 1px solid rgba(33, 49, 60, 0.08);
+        display: grid;
+        gap: 10px;
+      }
+
+      .mini-note {
+        margin: 0;
+        color: var(--ink-soft);
+        line-height: 1.6;
+        font-size: 0.92rem;
+      }
+
+      .content-panel {
+        padding: 24px;
+        display: grid;
+        gap: 20px;
+      }
+
+      .module-header {
+        display: grid;
+        gap: 10px;
+      }
+
+      .module-chip {
+        display: inline-flex;
+        gap: 8px;
+        width: fit-content;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(33, 49, 60, 0.06);
+        font-size: 0.9rem;
+      }
+
+      .module-chip.advanced {
+        background: var(--warn-soft);
+        color: #7a4a1b;
+      }
+
+      .module-header p {
+        margin: 0;
+        line-height: 1.85;
+        color: var(--ink-soft);
+      }
+
+      .card-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .ascii-card,
+      .exercise-card,
+      .summary-card,
+      .legend-card {
+        padding: 18px;
+        border-radius: 18px;
+        border: 1px solid rgba(33, 49, 60, 0.09);
+        background: rgba(255, 255, 255, 0.78);
+      }
+
+      .card-title {
+        font-size: 1rem;
+        margin-bottom: 12px;
+      }
+
+      .ascii-wrap {
+        overflow-x: auto;
+        padding: 14px;
+        border-radius: 14px;
+        background:
+          linear-gradient(180deg, rgba(33, 49, 60, 0.02), rgba(33, 49, 60, 0.02)),
+          var(--paper-strong);
+        border: 1px dashed rgba(33, 49, 60, 0.13);
+      }
+
+      pre {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.95rem;
+        line-height: 1.65;
+        white-space: pre;
+      }
+
+      .example-note {
+        margin-top: 12px;
+        color: var(--ink-soft);
+        line-height: 1.7;
+      }
+
+      .prompt {
+        margin: 0 0 16px;
+        line-height: 1.7;
+      }
+
+      .matching-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .match-row,
+      .option-row {
+        display: grid;
+        grid-template-columns: 1fr minmax(160px, 220px);
+        gap: 14px;
+        align-items: center;
+      }
+
+      .match-row label,
+      .option-row label {
+        line-height: 1.55;
+      }
+
+      select,
+      .text-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(33, 49, 60, 0.16);
+        background: #fffef9;
+      }
+
+      .choices {
+        display: grid;
+        gap: 10px;
+      }
+
+      .choice {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(33, 49, 60, 0.1);
+        background: rgba(255, 255, 255, 0.76);
+        cursor: pointer;
+      }
+
+      .choice:hover,
+      .choice:focus-within {
+        border-color: rgba(45, 93, 75, 0.28);
+      }
+
+      .choice code {
+        font-family: var(--mono);
+        font-size: 0.94rem;
+      }
+
+      .choice input {
+        margin-top: 0.25rem;
+      }
+
+      .box-board-wrap {
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .box-board {
+        display: inline-flex;
+        gap: 12px;
+        padding: 8px 2px;
+      }
+
+      .box-button {
+        min-width: 72px;
+        min-height: 72px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(33, 49, 60, 0.16);
+        background: linear-gradient(180deg, #fffef9, rgba(244, 239, 228, 0.9));
+        cursor: pointer;
+        font-family: var(--mono);
+        font-size: 1.1rem;
+      }
+
+      .box-button:hover,
+      .box-button:focus-visible {
+        border-color: rgba(45, 93, 75, 0.32);
+      }
+
+      .box-hint {
+        margin: 10px 0 0;
+        color: var(--ink-soft);
+        line-height: 1.6;
+      }
+
+      .compound-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .compound-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: center;
+      }
+
+      .compound-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(33, 49, 60, 0.06);
+        font-size: 0.92rem;
+      }
+
+      .compound-boxes {
+        display: grid;
+        gap: 10px;
+      }
+
+      .feedback {
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(33, 49, 60, 0.08);
+        line-height: 1.75;
+      }
+
+      .feedback strong {
+        display: inline-block;
+        margin-bottom: 4px;
+      }
+
+      .feedback.success {
+        background: var(--success-soft);
+        border-color: rgba(41, 95, 71, 0.18);
+      }
+
+      .feedback.error {
+        background: var(--error-soft);
+        border-color: rgba(157, 63, 63, 0.18);
+      }
+
+      .feedback.info {
+        background: var(--warn-soft);
+        border-color: rgba(157, 93, 32, 0.18);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .control-divider {
+        width: 100%;
+        height: 1px;
+        background: rgba(33, 49, 60, 0.08);
+        margin: 4px 0;
+      }
+
+      .module-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 4px;
+      }
+
+      .module-nav-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .stat {
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid rgba(33, 49, 60, 0.08);
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      .stat-value {
+        display: block;
+        font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+        font-weight: 700;
+      }
+
+      .stat-label {
+        color: var(--ink-soft);
+        line-height: 1.5;
+      }
+
+      .review-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .review-item {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(33, 49, 60, 0.08);
+        line-height: 1.7;
+      }
+
+      .footer-note {
+        color: var(--ink-soft);
+        line-height: 1.8;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .nav-panel {
+          position: static;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          padding: 16px 12px 48px;
+        }
+
+        .hero-inner,
+        .content-panel {
+          padding: 18px;
+        }
+
+        .hero-meta {
+          grid-template-columns: 1fr;
+        }
+
+        .match-row,
+        .option-row {
+          grid-template-columns: 1fr;
+        }
+
+        .stats {
+          grid-template-columns: 1fr;
+        }
+
+        .box-button {
+          min-width: 64px;
+          min-height: 64px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="hero-inner">
+          <span class="eyebrow">离线教学页 · 先通例，后特例</span>
+          <div>
+            <h1>原子 spdf 互动练习</h1>
+            <p class="subtitle">
+              从通例到特例，学会盒子模型、洪特规则与周期表关系。每一节先用一段教材式解说建立规则，再用一个小练习马上检验是否真正理解。
+            </p>
+          </div>
+          <div class="hero-meta">
+            <div class="progress-shell" aria-label="学习进度">
+              <div class="progress-topline">
+                <span id="progressLabel">已完成 0 / 9 个模块</span>
+                <span id="masteryLabel">当前掌握 0 题</span>
+              </div>
+              <div class="progress-bar" aria-hidden="true">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+            <button class="button button-soft" id="resetProgress" type="button" aria-label="重置学习进度">
+              重置学习
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="panel nav-panel" aria-label="模块导航">
+          <div>
+            <h2 class="nav-title">学习模块</h2>
+            <p class="mini-note">建议按顺序完成。`M9` 是特例模块，放在最后学。</p>
+          </div>
+          <div class="stepper" id="stepper"></div>
+          <div class="nav-summary">
+            <p class="mini-note" id="unlockNote"></p>
+            <button class="button button-soft" id="jumpSummary" type="button" aria-label="查看结果总结">
+              查看结果总结
+            </button>
+          </div>
+        </aside>
+
+        <section class="panel content-panel" id="modulePanel" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "spdf-box-tutorial-state-v1";
+
+        const BOX_STATES = ["[   ]", "[ ↑ ]", "[↑↓]"];
+
+        const moduleDefinitions = [
+          {
+            id: "m1",
+            shortId: "M1",
+            title: "认识 s/p/d/f 与容量",
+            explainer:
+              "先把层级分清楚：教材里的 s、p、d、f 指的是不同类型的亚层。每一种亚层包含的轨道数不同，所以能容纳的电子总数也不同。盒子模型里，一个盒子代表一个轨道；如果轨道数更多，能放电子的总上限也更高。初学阶段只要先记住四个对应关系：s 只有 1 个轨道，因此最多 2 个电子；p 有 3 个轨道，可容纳 6 个电子；d 有 5 个轨道，可容纳 10 个电子；f 有 7 个轨道，可容纳 14 个电子。",
+            ascii:
+              "s : [   ]\n" +
+              "p : [   ][   ][   ]\n" +
+              "d : [   ][   ][   ][   ][   ]\n" +
+              "f : [   ][   ][   ][   ][   ][   ][   ]",
+            example: "记忆时可以把“轨道数 × 2 = 最大电子数”当作这一节最核心的桥梁。",
+            exercise: {
+              type: "matching",
+              prompt: "把各亚层和它们最多容纳的电子数对应起来。",
+              rows: [
+                { key: "s", label: "`s` 亚层最多容纳", options: ["2", "6", "10", "14"], answer: "2" },
+                { key: "p", label: "`p` 亚层最多容纳", options: ["2", "6", "10", "14"], answer: "6" },
+                { key: "d", label: "`d` 亚层最多容纳", options: ["2", "6", "10", "14"], answer: "10" },
+                { key: "f", label: "`f` 亚层最多容纳", options: ["2", "6", "10", "14"], answer: "14" }
+              ],
+              hint: "先记轨道数：`s/p/d/f = 1/3/5/7`，再把每个轨道乘以 2。",
+              explanation:
+                "`s/p/d/f` 的容量分别是 `2/6/10/14`，原因是它们拥有的轨道数分别为 `1/3/5/7`。一个轨道最多放 2 个电子，所以容量随轨道数成倍增加。"
+            }
+          },
+          {
+            id: "m2",
+            shortId: "M2",
+            title: "盒子模型是什么",
+            explainer:
+              "这一节只要求把图读懂。盒子模型中的一个盒子表示一个轨道，一个箭头表示一个电子。空盒子表示该轨道暂时没有电子；盒子里有一个箭头，表示该轨道有 1 个电子；盒子里有一对方向相反的箭头，表示同一轨道里有 2 个电子。现在先不要把注意力放到谁先单占、谁后配对，那是洪特规则要讲的内容。本节先学会把“盒子数”看成“轨道数”，并知道盒子数乘 2 就是该亚层的最大电子数。",
+            ascii:
+              "空轨道   [   ]\n" +
+              "1 个电子 [ ↑ ]\n" +
+              "2 个电子 [↑↓]\n\n" +
+              "s : [   ]\n" +
+              "p : [   ][   ][   ]\n" +
+              "d : [   ][   ][   ][   ][   ]\n" +
+              "f : [   ][   ][   ][   ][   ][   ][   ]",
+            example: "例如 `p` 亚层有 3 个盒子，也就是 3 个轨道，因此最多能放 6 个电子。",
+            exercise: {
+              type: "matching",
+              prompt: "把 `s/p/d/f` 对应到它们各自拥有的盒子数。",
+              rows: [
+                { key: "s", label: "`s` 亚层的盒子数", options: ["1", "3", "5", "7"], answer: "1" },
+                { key: "p", label: "`p` 亚层的盒子数", options: ["1", "3", "5", "7"], answer: "3" },
+                { key: "d", label: "`d` 亚层的盒子数", options: ["1", "3", "5", "7"], answer: "5" },
+                { key: "f", label: "`f` 亚层的盒子数", options: ["1", "3", "5", "7"], answer: "7" }
+              ],
+              hint: "先把盒子模型读成“一个盒子 = 一个轨道”，再想起 `s/p/d/f` 的轨道数。",
+              explanation:
+                "`s/p/d/f` 的盒子数分别是 `1/3/5/7`。因为每个盒子都代表一个轨道，而每个轨道最多容纳 2 个电子，所以盒子数乘以 2 就得到本节上一题的容量 `2/6/10/14`。"
+            }
+          },
+          {
+            id: "m3",
+            shortId: "M3",
+            title: "构造原理（通例）",
+            explainer:
+              "构造原理讲的是：电子总是优先进入能量较低的轨道。在入门层面，只要熟悉一条常用顺序就够了：`1s -> 2s -> 2p -> 3s -> 3p -> 4s -> 3d -> 4p`。这条顺序里最容易混淆的地方，是 `4s` 和 `3d` 的先后。按照教学中的通例写法，应当先写 `4s`，再写 `3d`。后面确实会遇到少数经典例外，但那是最后一节的进阶内容，本节先把通例站稳。",
+            ascii:
+              "1s\n" +
+              "2s  2p\n" +
+              "3s  3p  3d\n" +
+              "4s  4p  4d  4f",
+            example: "所以当 `3p` 已经填满以后，下一步先进入的是 `4s`，不是 `3d`。",
+            exercise: {
+              type: "single-choice",
+              prompt: "`3p` 填满以后，按通例下一步先进入哪个亚层？",
+              options: [
+                { value: "3d", label: "`3d`" },
+                { value: "4s", label: "`4s`" },
+                { value: "4p", label: "`4p`" },
+                { value: "2d", label: "`2d`" }
+              ],
+              correct: ["4s"],
+              hint: "把常用顺序从头默写到 `3p`：`1s -> 2s -> 2p -> 3s -> 3p -> ?`",
+              explanation: "入门通例中，`4s` 先于 `3d` 填充，所以 `3p` 之后先到 `4s`。本节故意不讨论少数例外，先把通例顺序记准。"
+            }
+          },
+          {
+            id: "m4",
+            shortId: "M4",
+            title: "泡利不相容原理",
+            explainer:
+              "这一节只学一个判断规则：同一个轨道最多容纳 2 个电子，而且这两个电子的自旋必须相反。换成盒子模型来读，就是同一个盒子里最多只能画一对反向箭头。这里不要误解成“两个电子不能待在一起”，真正的规则是：它们可以在同一个轨道里成对出现，但必须一个向上、一个向下。用户学完这一节后，应该能直接看出一个单盒画法是否合理，而不会把洪特规则和泡利原理混在一起。",
+            ascii:
+              "允许   [↑↓]\n" +
+              "不允许 [↑↑]\n" +
+              "不允许 [↓↓]",
+            example: "只要是同一个盒子里成对的两个电子，就必须用反向箭头表示。",
+            exercise: {
+              type: "single-choice",
+              prompt: "下面哪一种“同一个盒子里的双电子画法”是正确的？",
+              options: [
+                { value: "[↑↓]", label: "`[↑↓]`" },
+                { value: "[↑↑]", label: "`[↑↑]`" },
+                { value: "[↓↓]", label: "`[↓↓]`" }
+              ],
+              correct: ["[↑↓]"],
+              hint: "想一想这一节唯一的句子：同一轨道最多 2 个电子，而且自旋必须相反。",
+              explanation: "正确画法是 `[↑↓]`。并不是说同一轨道不能有两个电子，而是说它们如果同处一个轨道，就必须自旋相反。"
+            }
+          },
+          {
+            id: "m5",
+            shortId: "M5",
+            title: "洪特规则",
+            explainer:
+              "洪特规则处理的是同一亚层中多个等能轨道的排布方法。核心顺序只有两步：先单独占据不同轨道，再开始配对。单占时通常画成方向相同的箭头，这样最方便读图。以 `p` 亚层为例，`p2` 应先放成两个单占盒子，`p3` 则是三个盒子各有一个电子；到了 `p4`，才在其中一个盒子里补成一对。重要的是理解“先单占后配对”的占据模式，而不是拘泥于究竟先在哪一个盒子配对。",
+            ascii:
+              "p^2 : [ ↑ ][ ↑ ][   ]\n" +
+              "p^3 : [ ↑ ][ ↑ ][ ↑ ]\n" +
+              "p^4 : [↑↓][ ↑ ][ ↑ ]",
+            example: "`2p4` 的合理图一定表现为三个盒子里电子数分布是 `2,1,1`，只是成对出现在哪一格并不唯一。",
+            exercise: {
+              type: "box-builder",
+              prompt: "按洪特规则为 `2p4` 摆放电子。点击盒子循环：空 -> `↑` -> `↑↓`。",
+              boxCount: 3,
+              targetOccupancies: [2, 1, 1],
+              hint: "先想 `p3` 会怎样放：三个盒子先各放一个电子；第 4 个电子才开始配对。",
+              explanation: "`2p4` 的正确模式是“三个盒子先单占，再在任一盒子里形成一对”，所以电子数分布必须是 `2,1,1`。哪一个盒子成对都算正确。",
+              wrongReasons: {
+                tooManyPairs: "这里过早配对了。洪特规则要求先让等能轨道分别单占，再开始配对。",
+                notEnoughElectrons: "总电子数还没达到 `2p4` 需要的 4 个电子。",
+                overflow: "本题只需要 4 个电子。请避免把电子数摆到超过 `2p4`。"
+              }
+            }
+          },
+          {
+            id: "m6",
+            shortId: "M6",
+            title: "与周期表的关系：s / p / d / f 区",
+            explainer:
+              "周期表之所以会呈现出左窄、中宽、右侧再展开的形状，根源就在于不同亚层的容量不同。最后一个电子进入哪一类亚层，元素就落在对应的区。于是 `s` 区宽 2 列，`p` 区宽 6 列，`d` 区宽 10 列，`f` 区宽 14 列。你可以把这件事直接和前面学过的容量联系起来：`s/p/d/f` 的宽度，本质上就是这些亚层一次能容纳多少个电子所决定的。",
+            ascii:
+              "s 区 | d 区                         | p 区\n" +
+              "[ ][ ] | [ ][ ][ ][ ][ ][ ][ ][ ][ ][ ] | [ ][ ][ ][ ][ ][ ]\n\n" +
+              "f 区（通常单独放在下方）\n" +
+              "[ ][ ][ ][ ][ ][ ][ ][ ][ ][ ][ ][ ][ ][ ]",
+            example: "如果一个元素最后一个电子进入 `3d`，就说明它属于 `d` 区。",
+            exercise: {
+              type: "single-choice",
+              prompt: "最后一个电子进入 `3d` 的元素，属于周期表的哪个区？",
+              options: [
+                { value: "s", label: "`s` 区" },
+                { value: "p", label: "`p` 区" },
+                { value: "d", label: "`d` 区" },
+                { value: "f", label: "`f` 区" }
+              ],
+              correct: ["d"],
+              hint: "区块名称看的是“最后一个电子进入哪一类亚层”。",
+              explanation: "最后一个电子进入 `3d`，说明正在填充的是 `d` 亚层，所以该元素位于 `d` 区。`d` 区宽 10 列，也正好对应 `d` 亚层最多容纳 10 个电子。"
+            }
+          },
+          {
+            id: "m7",
+            shortId: "M7",
+            title: "周期长度为什么不同",
+            explainer:
+              "一个周期有多少个元素，取决于这一周期里依次参与填充的亚层总共能容纳多少电子。第 1 周期只有 `1s`，所以是 2 个元素；第 2 周期由 `2s + 2p` 组成，因此是 8 个元素；第 4 周期则出现了插入的 `3d`，所以要算成 `4s + 3d + 4p = 2 + 10 + 6 = 18`。如果再往后走，还会加入 `f` 区，于是就会看到 32 这样更长的周期。理解这一点以后，周期长度就不再是硬背数字。",
+            ascii:
+              "第 1 周期：1s = 2\n" +
+              "第 2 周期：2s + 2p = 2 + 6 = 8\n" +
+              "第 4 周期：4s + 3d + 4p = 2 + 10 + 6 = 18",
+            example: "关键是看到：第 4 周期中间插入了一个 `d` 亚层，所以比第 2、3 周期更长。",
+            exercise: {
+              type: "single-choice",
+              prompt: "第 4 周期为什么有 18 个元素？",
+              options: [
+                { value: "4s+4p+4d", label: "因为 `4s + 4p + 4d = 18`" },
+                { value: "4s+3d+4p", label: "因为 `4s + 3d + 4p = 18`" },
+                { value: "3s+3p+3d", label: "因为 `3s + 3p + 3d = 18`" },
+                { value: "4f-first", label: "因为 `4f` 也在第 4 周期主表中被先填满" }
+              ],
+              correct: ["4s+3d+4p"],
+              hint: "第 4 周期不是只看第 4 层编号，还要注意中间插入的 `3d`。",
+              explanation: "第 4 周期对应的是 `4s + 3d + 4p`，总容量为 `2 + 10 + 6 = 18`。中间插入的 `d` 亚层，是周期长度从 8 变成 18 的关键。"
+            }
+          },
+          {
+            id: "m8",
+            shortId: "M8",
+            title: "综合应用：从元素到排布",
+            explainer:
+              "现在把前面的通例连起来使用：先看原子序数，按构造原理决定排布顺序；同一轨道里遵守泡利不相容原理；同一亚层的等能轨道再遵守洪特规则。典型例子包括 `C: 1s2 2s2 2p2`、`N: 1s2 2s2 2p3`、`O: 1s2 2s2 2p4`、`Cl: [Ne] 3s2 3p5`、`Fe: [Ar] 4s2 3d6`。真正做题时，不要只背排布式，也要能把最后一个正在填充的亚层用盒子图表达出来。",
+            ascii:
+              "示例：\n" +
+              "O  : 1s2 2s2 2p4\n" +
+              "Cl : [Ne] 3s2 3p5\n" +
+              "Fe : [Ar] 4s2 3d6",
+            example: "本节会随机给出一个元素。先判断正确排布，再完成对应亚层的盒子摆放。",
+            exercise: {
+              type: "compound"
+            }
+          },
+          {
+            id: "m9",
+            shortId: "M9",
+            title: "进阶：Cr、Cu 特例",
+            advanced: true,
+            explainer:
+              "这一节明确是进阶内容。前面的入门题应先按通例做，但少数过渡元素会出现经典例外，最常见的就是 `Cr` 和 `Cu`。通例会把它们预测成 `Cr: [Ar] 4s2 3d4`、`Cu: [Ar] 4s2 3d9`；而教材中常见的正确写法分别是 `Cr: [Ar] 4s1 3d5` 与 `Cu: [Ar] 4s1 3d10`。入门层面只需要记住这两个例外，并知道它们常用“半充满 d5”和“全充满 d10 更稳定”来解释。关键顺序仍然是：先学通例，再记特例。",
+            ascii:
+              "Cr 通例预测： [Ar] 4s2 3d4\n" +
+              "Cr 常见正确： [Ar] 4s1 3d5\n\n" +
+              "Cu 通例预测： [Ar] 4s2 3d9\n" +
+              "Cu 常见正确： [Ar] 4s1 3d10",
+            example: "判题时，`[Ar] 4s1 3d5` 与 `[Ar] 3d5 4s1` 视为等价写法；`Cu` 也是同理。",
+            exercise: {
+              type: "multi-choice",
+              prompt: "分别选出 `Cr` 和 `Cu` 的常见正确排布。",
+              questions: [
+                {
+                  key: "cr",
+                  title: "`Cr` 的常见正确排布",
+                  options: [
+                    { value: "[Ar] 4s2 3d4", label: "`[Ar] 4s2 3d4`" },
+                    { value: "[Ar] 4s1 3d5", label: "`[Ar] 4s1 3d5`" },
+                    { value: "[Ar] 3d5 4s1", label: "`[Ar] 3d5 4s1`（等价写法）" },
+                    { value: "[Ar] 4s2 3d5", label: "`[Ar] 4s2 3d5`" },
+                    { value: "[Ar] 4s1 3d4", label: "`[Ar] 4s1 3d4`" }
+                  ],
+                  correct: ["[Ar] 4s1 3d5", "[Ar] 3d5 4s1"]
+                },
+                {
+                  key: "cu",
+                  title: "`Cu` 的常见正确排布",
+                  options: [
+                    { value: "[Ar] 4s2 3d9", label: "`[Ar] 4s2 3d9`" },
+                    { value: "[Ar] 4s1 3d10", label: "`[Ar] 4s1 3d10`" },
+                    { value: "[Ar] 3d10 4s1", label: "`[Ar] 3d10 4s1`（等价写法）" },
+                    { value: "[Ar] 4s2 3d10", label: "`[Ar] 4s2 3d10`" },
+                    { value: "[Ar] 4s1 3d9", label: "`[Ar] 4s1 3d9`" }
+                  ],
+                  correct: ["[Ar] 4s1 3d10", "[Ar] 3d10 4s1"]
+                }
+              ],
+              hint: "本节只要求记两个经典特例：`Cr` 要看到 `d5`，`Cu` 要看到 `d10`。",
+              explanation: "常见正确写法是 `Cr: [Ar] 4s1 3d5`、`Cu: [Ar] 4s1 3d10`。把 `3d` 写在 `4s` 前面也算等价写法。本节的重点是：特例放在通例之后记。"
+            }
+          }
+        ];
+
+        const compoundBank = [
+          {
+            key: "o",
+            symbol: "O",
+            atomicNumber: 8,
+            configPrompt: "`O` 的正确电子排布式是哪一个？",
+            configOptions: [
+              { value: "1s2 2s2 2p4", label: "`1s2 2s2 2p4`" },
+              { value: "1s2 2s2 2p3", label: "`1s2 2s2 2p3`" },
+              { value: "1s2 2s2 2p5", label: "`1s2 2s2 2p5`" },
+              { value: "1s2 2p6", label: "`1s2 2p6`" }
+            ],
+            correctConfig: "1s2 2s2 2p4",
+            subshell: "2p",
+            boxCount: 3,
+            targetOccupancies: [2, 1, 1],
+            hint: "`O` 的原子序数是 8，因此总电子数是 8；先写满 `1s2 2s2`，剩余 4 个进入 `2p`。",
+            explanation: "`O` 的电子排布是 `1s2 2s2 2p4`。`2p4` 的盒子图必须满足洪特规则，所以应表现为一个盒子成对、另外两个盒子单占。"
+          },
+          {
+            key: "fe",
+            symbol: "Fe",
+            atomicNumber: 26,
+            configPrompt: "`Fe` 的正确电子排布式是哪一个？",
+            configOptions: [
+              { value: "[Ar] 4s2 3d6", label: "`[Ar] 4s2 3d6`" },
+              { value: "[Ar] 4s1 3d7", label: "`[Ar] 4s1 3d7`" },
+              { value: "[Ar] 3d8 4s0", label: "`[Ar] 3d8`" },
+              { value: "[Ar] 4s2 3d5", label: "`[Ar] 4s2 3d5`" }
+            ],
+            correctConfig: "[Ar] 4s2 3d6",
+            subshell: "3d",
+            boxCount: 5,
+            targetOccupancies: [2, 1, 1, 1, 1],
+            hint: "先按通例写到 `[Ar]`，再继续填 `4s2`，接着才是 `3d6`。",
+            explanation: "`Fe` 常规写法是 `[Ar] 4s2 3d6`。`3d6` 的盒子图要先让 5 个 `d` 轨道各占 1 个电子，再让第 6 个电子去任一轨道配对，所以电子数分布是 `2,1,1,1,1`。"
+          },
+          {
+            key: "cl",
+            symbol: "Cl",
+            atomicNumber: 17,
+            configPrompt: "`Cl` 的正确电子排布式是哪一个？",
+            configOptions: [
+              { value: "[Ne] 3s2 3p5", label: "`[Ne] 3s2 3p5`" },
+              { value: "[Ne] 3s2 3p4", label: "`[Ne] 3s2 3p4`" },
+              { value: "[Ne] 3s1 3p6", label: "`[Ne] 3s1 3p6`" },
+              { value: "1s2 2s2 2p6 3p5", label: "`1s2 2s2 2p6 3p5`" }
+            ],
+            correctConfig: "[Ne] 3s2 3p5",
+            subshell: "3p",
+            boxCount: 3,
+            targetOccupancies: [2, 2, 1],
+            hint: "`Cl` 有 17 个电子。写成稀有气体简写时，`[Ne]` 后面还要继续补上 `3s2 3p5`。",
+            explanation: "`Cl` 的排布是 `[Ne] 3s2 3p5`。`3p5` 的盒子图要先单占三个盒子，再让两个电子依次配对，所以电子数分布应为 `2,2,1`。"
+          }
+        ];
+
+        const defaultModuleState = () => ({
+          attempted: false,
+          completed: false,
+          mastered: false,
+          firstTryCorrect: false,
+          attempts: 0,
+          explanationViewed: false,
+          hintVisible: false,
+          explanationVisible: false,
+          feedback: null,
+          answers: {},
+          variantKey: null
+        });
+
+        const state = loadState();
+
+        const stepperEl = document.getElementById("stepper");
+        const modulePanelEl = document.getElementById("modulePanel");
+        const progressLabelEl = document.getElementById("progressLabel");
+        const masteryLabelEl = document.getElementById("masteryLabel");
+        const progressFillEl = document.getElementById("progressFill");
+        const unlockNoteEl = document.getElementById("unlockNote");
+
+        document.getElementById("resetProgress").addEventListener("click", () => {
+          if (!window.confirm("确定要清空当前进度并重新开始吗？")) {
+            return;
+          }
+
+          const nextState = createFreshState();
+          replaceState(nextState);
+          render();
+        });
+
+        document.getElementById("jumpSummary").addEventListener("click", () => {
+          state.activeView = "summary";
+          persistState();
+          render();
+          document.getElementById("resultsSection")?.scrollIntoView({ block: "start" });
+        });
+
+        render();
+
+        function createFreshState() {
+          const modules = {};
+          for (const module of moduleDefinitions) {
+            modules[module.id] = defaultModuleState();
+          }
+
+          return {
+            activeView: moduleDefinitions[0].id,
+            modules
+          };
+        }
+
+        function replaceState(nextState) {
+          state.activeView = nextState.activeView;
+          state.modules = nextState.modules;
+          persistState();
+        }
+
+        function loadState() {
+          const freshState = createFreshState();
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              return freshState;
+            }
+
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object") {
+              return freshState;
+            }
+
+            const merged = createFreshState();
+            merged.activeView = typeof parsed.activeView === "string" ? parsed.activeView : merged.activeView;
+
+            for (const module of moduleDefinitions) {
+              const savedModule = parsed.modules?.[module.id];
+              if (savedModule && typeof savedModule === "object") {
+                merged.modules[module.id] = {
+                  ...defaultModuleState(),
+                  ...savedModule
+                };
+              }
+            }
+
+            return merged;
+          } catch (error) {
+            console.warn("无法读取本地进度，已使用新状态。", error);
+            return freshState;
+          }
+        }
+
+        function persistState() {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function render() {
+          ensureCompoundVariant();
+          renderStepper();
+          renderProgress();
+          renderContent();
+          persistState();
+        }
+
+        function ensureCompoundVariant() {
+          const compoundState = state.modules.m8;
+          if (!compoundState.variantKey) {
+            compoundState.variantKey = compoundBank[Math.floor(Math.random() * compoundBank.length)].key;
+          }
+        }
+
+        function renderStepper() {
+          stepperEl.innerHTML = "";
+          const highestUnlockedIndex = getHighestUnlockedIndex();
+
+          moduleDefinitions.forEach((module, index) => {
+            const moduleState = state.modules[module.id];
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "stepper-button" + (state.activeView === module.id ? " active" : "");
+            button.disabled = index > highestUnlockedIndex;
+            button.setAttribute("aria-label", `切换到${module.shortId} ${module.title}`);
+
+            const done = moduleState.completed;
+            const current = state.activeView === module.id;
+
+            button.innerHTML = `
+              <span class="step-index">${module.shortId}</span>
+              <span class="step-text">
+                <span class="step-title">${module.title}</span>
+                <span class="step-status">${done ? "已完成" : moduleState.attempted ? "已尝试" : "未开始"}</span>
+              </span>
+              <span class="step-dot ${done ? "done" : current ? "current" : ""}" aria-hidden="true"></span>
+            `;
+
+            button.addEventListener("click", () => {
+              state.activeView = module.id;
+              render();
+            });
+
+            stepperEl.appendChild(button);
+          });
+
+          unlockNoteEl.textContent =
+            highestUnlockedIndex >= moduleDefinitions.length - 1
+              ? "全部模块都已解锁，可以自由回看。"
+              : `完成当前模块或查看解析后，将解锁下一节。当前已解锁到 ${moduleDefinitions[highestUnlockedIndex].shortId}。`;
+        }
+
+        function renderProgress() {
+          const completedCount = moduleDefinitions.filter((module) => state.modules[module.id].completed).length;
+          const masteredCount = moduleDefinitions.filter((module) => state.modules[module.id].mastered).length;
+          progressLabelEl.textContent = `已完成 ${completedCount} / ${moduleDefinitions.length} 个模块`;
+          masteryLabelEl.textContent = `当前掌握 ${masteredCount} 题`;
+          progressFillEl.style.width = `${(completedCount / moduleDefinitions.length) * 100}%`;
+        }
+
+        function renderContent() {
+          if (state.activeView === "summary") {
+            modulePanelEl.innerHTML = renderSummaryMarkup();
+            bindSummaryActions();
+            return;
+          }
+
+          const module = moduleDefinitions.find((item) => item.id === state.activeView) || moduleDefinitions[0];
+          const moduleState = state.modules[module.id];
+
+          modulePanelEl.innerHTML = `
+            <div class="module-header">
+              <span class="module-chip ${module.advanced ? "advanced" : ""}">
+                ${module.shortId} · ${module.advanced ? "进阶特例模块" : "教学模块"}
+              </span>
+              <h2>${module.title}</h2>
+              <p>${formatInlineText(module.explainer)}</p>
+            </div>
+            <div class="card-grid">
+              <section class="ascii-card">
+                <h3 class="card-title">关键示意图</h3>
+                <div class="ascii-wrap" aria-label="${module.title} 的等宽示意图">
+                  <pre>${escapeHtml(module.ascii)}</pre>
+                </div>
+                <p class="example-note">${formatInlineText(module.example)}</p>
+              </section>
+              <section class="exercise-card">
+                <h3 class="card-title">本节练习</h3>
+                ${renderExerciseMarkup(module, moduleState)}
+              </section>
+              ${renderSummaryCard(moduleState)}
+            </div>
+            <div class="module-nav">
+              <div class="module-nav-group">
+                <button class="button button-soft" id="prevModuleBtn" type="button" ${getModuleIndex(module.id) === 0 ? "disabled" : ""}>
+                  上一节
+                </button>
+                <button class="button button-soft" id="goSummaryBtn" type="button">
+                  结果总结
+                </button>
+              </div>
+              <div class="module-nav-group">
+                <button class="button button-soft" id="retryModuleBtn" type="button">
+                  再试一次
+                </button>
+                <button class="button button-primary" id="nextModuleBtn" type="button" ${canAdvance(module.id) ? "" : "disabled"}>
+                  下一节
+                </button>
+              </div>
+            </div>
+          `;
+
+          bindExerciseInteractions(module, moduleState);
+          bindModuleNavigation(module);
+        }
+
+        function renderExerciseMarkup(module, moduleState) {
+          const detailSource = module.exercise.type === "compound" ? getCompoundVariant(moduleState) : module.exercise;
+          const feedbackMarkup = moduleState.feedback
+            ? `<div class="feedback ${moduleState.feedback.kind}" role="status" aria-live="polite">
+                <strong>${moduleState.feedback.title}</strong><br />
+                ${formatInlineWithBreaks(moduleState.feedback.message)}
+              </div>`
+            : '<div class="feedback info" role="status" aria-live="polite"><strong>待作答</strong><br />先完成练习，再根据反馈调整理解。</div>';
+
+          const hintMarkup = moduleState.hintVisible
+            ? `<div class="feedback info"><strong>提示</strong><br />${formatInlineWithBreaks(detailSource.hint)}</div>`
+            : "";
+
+          const explanationMarkup = moduleState.explanationVisible
+            ? `<div class="feedback info"><strong>解析</strong><br />${formatInlineWithBreaks(detailSource.explanation)}</div>`
+            : "";
+
+          let exerciseBody = "";
+
+          switch (module.exercise.type) {
+            case "matching":
+              exerciseBody = renderMatching(module, moduleState);
+              break;
+            case "single-choice":
+              exerciseBody = renderSingleChoice(module, moduleState);
+              break;
+            case "box-builder":
+              exerciseBody = renderBoxBuilder(module, moduleState);
+              break;
+            case "compound":
+              exerciseBody = renderCompound(moduleState);
+              break;
+            case "multi-choice":
+              exerciseBody = renderMultiChoice(module, moduleState);
+              break;
+            default:
+              exerciseBody = "<p>当前题型尚未实现。</p>";
+          }
+
+          return `
+            ${module.exercise.prompt ? `<p class="prompt">${formatInlineText(module.exercise.prompt)}</p>` : ""}
+            ${exerciseBody}
+            <div class="controls">
+              <button class="button button-primary" id="submitExerciseBtn" type="button">提交答案</button>
+              <button class="button button-soft" id="showHintBtn" type="button">查看提示</button>
+              <button class="button button-soft" id="showExplanationBtn" type="button">查看解析</button>
+              ${module.id === "m8" ? '<button class="button button-soft" id="changeVariantBtn" type="button">换一题</button>' : ""}
+            </div>
+            ${feedbackMarkup}
+            ${hintMarkup}
+            ${explanationMarkup}
+          `;
+        }
+
+        function renderMatching(module, moduleState) {
+          return `
+            <div class="matching-grid">
+              ${module.exercise.rows
+                .map((row) => {
+                  const value = moduleState.answers[row.key] || "";
+                  return `
+                    <div class="match-row">
+                      <label for="${module.id}-${row.key}">${formatInlineText(row.label)}</label>
+                      <select id="${module.id}-${row.key}" aria-label="${stripBackticks(row.label)}">
+                        <option value="">请选择</option>
+                        ${row.options
+                          .map((option) => `<option value="${escapeAttr(option)}" ${value === option ? "selected" : ""}>${option}</option>`)
+                          .join("")}
+                      </select>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        function renderSingleChoice(module, moduleState) {
+          return `
+            <div class="choices">
+              ${module.exercise.options
+                .map((option) => {
+                  const checked = moduleState.answers.choice === option.value ? "checked" : "";
+                  return `
+                    <label class="choice">
+                      <input type="radio" name="${module.id}-choice" value="${escapeAttr(option.value)}" ${checked} />
+                      <span>${formatInlineText(option.label)}</span>
+                    </label>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        function renderMultiChoice(module, moduleState) {
+          return `
+            <div class="compound-grid">
+              ${module.exercise.questions
+                .map((question) => {
+                  const selected = moduleState.answers[question.key] || "";
+                  return `
+                    <div class="legend-card">
+                      <h4 class="card-title">${formatInlineText(question.title)}</h4>
+                      <div class="choices">
+                        ${question.options
+                          .map((option) => {
+                            const checked = selected === option.value ? "checked" : "";
+                            return `
+                              <label class="choice">
+                                <input type="radio" name="${module.id}-${question.key}" value="${escapeAttr(option.value)}" ${checked} />
+                                <span>${formatInlineText(option.label)}</span>
+                              </label>
+                            `;
+                          })
+                          .join("")}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        function renderBoxBuilder(module, moduleState) {
+          const boxStates = normalizeBoxAnswers(moduleState.answers.boxes, module.exercise.boxCount);
+          return `
+            <div class="box-board-wrap">
+              <div class="box-board" role="group" aria-label="${module.exercise.prompt}">
+                ${boxStates
+                  .map(
+                    (boxValue, index) => `
+                      <button
+                        class="box-button"
+                        type="button"
+                        data-box-index="${index}"
+                        aria-label="第 ${index + 1} 个盒子，当前状态 ${BOX_STATES[boxValue]}"
+                      >
+                        ${BOX_STATES[boxValue]}
+                      </button>
+                    `
+                  )
+                  .join("")}
+              </div>
+            </div>
+            <p class="box-hint">${formatInlineText("规范循环：空 -> `↑` -> `↑↓`。本题只考“先单占，后配对”的模式。")}</p>
+          `;
+        }
+
+        function renderCompound(moduleState) {
+          const variant = getCompoundVariant(moduleState);
+          const boxStates = normalizeBoxAnswers(moduleState.answers.boxes, variant.boxCount);
+          return `
+            <div class="compound-grid">
+              <div class="compound-header">
+                <span class="compound-tag">元素：${variant.symbol}</span>
+                <span class="compound-tag">原子序数：${variant.atomicNumber}</span>
+                <span class="compound-tag">本题考查：排布式 + ${formatInlineText(variant.subshell)} 盒子图</span>
+              </div>
+              <div class="legend-card">
+                <h4 class="card-title">步骤 1：选择正确排布</h4>
+                <p class="prompt">${formatInlineText(variant.configPrompt)}</p>
+                <div class="choices">
+                  ${variant.configOptions
+                    .map((option) => {
+                      const checked = moduleState.answers.config === option.value ? "checked" : "";
+                      return `
+                        <label class="choice">
+                          <input type="radio" name="m8-config" value="${escapeAttr(option.value)}" ${checked} />
+                          <span>${formatInlineText(option.label)}</span>
+                        </label>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+              <div class="legend-card compound-boxes">
+                <h4 class="card-title">步骤 2：摆出 ${formatInlineText(variant.subshell)} 的盒子图</h4>
+                <div class="box-board-wrap">
+                  <div class="box-board" role="group" aria-label="${variant.subshell} 盒子图">
+                    ${boxStates
+                      .map(
+                        (boxValue, index) => `
+                          <button
+                            class="box-button"
+                            type="button"
+                            data-box-index="${index}"
+                            aria-label="第 ${index + 1} 个盒子，当前状态 ${BOX_STATES[boxValue]}"
+                          >
+                            ${BOX_STATES[boxValue]}
+                          </button>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+                <p class="box-hint">${formatInlineText("点击循环：空 -> `↑` -> `↑↓`。判题接受任意等价位置，只看占据模式是否符合规则。")}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderSummaryCard(moduleState) {
+          const statusText = moduleState.completed
+            ? moduleState.mastered
+              ? "当前已掌握"
+              : "已完成，可回看"
+            : moduleState.attempted
+              ? "已尝试，建议复盘"
+              : "尚未作答";
+
+          return `
+            <section class="summary-card">
+              <h3 class="card-title">本节状态</h3>
+              <p class="mini-note">状态：${statusText}</p>
+              <p class="mini-note">尝试次数：${moduleState.attempts}</p>
+              <p class="mini-note">首次答对：${moduleState.firstTryCorrect ? "是" : "否"}</p>
+              <p class="mini-note">下一节解锁条件：本节答对，或点开解析。</p>
+            </section>
+          `;
+        }
+
+        function bindExerciseInteractions(module, moduleState) {
+          if (module.exercise.type === "matching") {
+            module.exercise.rows.forEach((row) => {
+              const select = document.getElementById(`${module.id}-${row.key}`);
+              select?.addEventListener("change", (event) => {
+                moduleState.answers[row.key] = event.target.value;
+                persistState();
+              });
+            });
+          }
+
+          if (module.exercise.type === "single-choice") {
+            modulePanelEl.querySelectorAll(`input[name="${module.id}-choice"]`).forEach((input) => {
+              input.addEventListener("change", (event) => {
+                moduleState.answers.choice = event.target.value;
+                persistState();
+              });
+            });
+          }
+
+          if (module.exercise.type === "multi-choice") {
+            module.exercise.questions.forEach((question) => {
+              modulePanelEl.querySelectorAll(`input[name="${module.id}-${question.key}"]`).forEach((input) => {
+                input.addEventListener("change", (event) => {
+                  moduleState.answers[question.key] = event.target.value;
+                  persistState();
+                });
+              });
+            });
+          }
+
+          if (module.exercise.type === "box-builder" || module.exercise.type === "compound") {
+            modulePanelEl.querySelectorAll(".box-button").forEach((button) => {
+              button.addEventListener("click", () => {
+                const index = Number(button.dataset.boxIndex);
+                const expectedCount =
+                  module.exercise.type === "compound" ? getCompoundVariant(moduleState).boxCount : module.exercise.boxCount;
+                const boxValues = normalizeBoxAnswers(moduleState.answers.boxes, expectedCount);
+                boxValues[index] = (boxValues[index] + 1) % BOX_STATES.length;
+                moduleState.answers.boxes = boxValues;
+                render();
+              });
+            });
+          }
+
+          if (module.exercise.type === "compound") {
+            modulePanelEl.querySelectorAll('input[name="m8-config"]').forEach((input) => {
+              input.addEventListener("change", (event) => {
+                moduleState.answers.config = event.target.value;
+                persistState();
+              });
+            });
+
+            document.getElementById("changeVariantBtn")?.addEventListener("click", () => {
+              rotateCompoundVariant(moduleState);
+              render();
+            });
+          }
+
+          document.getElementById("submitExerciseBtn")?.addEventListener("click", () => {
+            submitModule(module);
+          });
+
+          document.getElementById("showHintBtn")?.addEventListener("click", () => {
+            moduleState.hintVisible = true;
+            render();
+          });
+
+          document.getElementById("showExplanationBtn")?.addEventListener("click", () => {
+            moduleState.explanationVisible = true;
+            moduleState.explanationViewed = true;
+            moduleState.completed = true;
+            if (!moduleState.feedback) {
+              moduleState.feedback = {
+                kind: "info",
+                title: "已打开解析",
+                message: "你可以先看解析再继续下一节，但建议回到题目再做一遍，确认规则已经真正掌握。"
+              };
+            }
+            render();
+          });
+        }
+
+        function bindModuleNavigation(module) {
+          const currentIndex = getModuleIndex(module.id);
+
+          document.getElementById("prevModuleBtn")?.addEventListener("click", () => {
+            if (currentIndex > 0) {
+              state.activeView = moduleDefinitions[currentIndex - 1].id;
+              render();
+            }
+          });
+
+          document.getElementById("goSummaryBtn")?.addEventListener("click", () => {
+            state.activeView = "summary";
+            render();
+          });
+
+          document.getElementById("retryModuleBtn")?.addEventListener("click", () => {
+            resetModuleAnswers(module.id, { keepStats: true });
+            render();
+          });
+
+          document.getElementById("nextModuleBtn")?.addEventListener("click", () => {
+            if (!canAdvance(module.id)) {
+              return;
+            }
+
+            if (currentIndex < moduleDefinitions.length - 1) {
+              state.activeView = moduleDefinitions[currentIndex + 1].id;
+            } else {
+              state.activeView = "summary";
+            }
+            render();
+          });
+        }
+
+        function bindSummaryActions() {
+          document.getElementById("backToLearningBtn")?.addEventListener("click", () => {
+            state.activeView = getResumeTarget();
+            render();
+          });
+        }
+
+        function getResumeTarget() {
+          const nextIncomplete = moduleDefinitions.find((module) => !state.modules[module.id].completed);
+          return nextIncomplete ? nextIncomplete.id : moduleDefinitions[moduleDefinitions.length - 1].id;
+        }
+
+        function getModuleIndex(moduleId) {
+          return moduleDefinitions.findIndex((module) => module.id === moduleId);
+        }
+
+        function getHighestUnlockedIndex() {
+          let highest = 0;
+          for (let index = 0; index < moduleDefinitions.length; index += 1) {
+            if (index === 0) {
+              highest = 0;
+              continue;
+            }
+
+            const previousModule = moduleDefinitions[index - 1];
+            if (state.modules[previousModule.id].completed) {
+              highest = index;
+            } else {
+              break;
+            }
+          }
+          return highest;
+        }
+
+        function canAdvance(moduleId) {
+          const moduleState = state.modules[moduleId];
+          return moduleState.mastered || moduleState.explanationViewed;
+        }
+
+        function resetModuleAnswers(moduleId, options = { keepStats: true }) {
+          const current = state.modules[moduleId];
+          const preserved = options.keepStats
+            ? {
+                attempted: current.attempted,
+                completed: current.completed,
+                mastered: current.mastered,
+                firstTryCorrect: current.firstTryCorrect,
+                attempts: current.attempts,
+                explanationViewed: current.explanationViewed,
+                variantKey: current.variantKey
+              }
+            : {};
+
+          state.modules[moduleId] = {
+            ...defaultModuleState(),
+            ...preserved
+          };
+        }
+
+        function submitModule(module) {
+          const moduleState = state.modules[module.id];
+          const result = evaluateModule(module, moduleState);
+          moduleState.attempted = true;
+          moduleState.attempts += 1;
+
+          if (result.correct && moduleState.attempts === 1) {
+            moduleState.firstTryCorrect = true;
+          }
+
+          moduleState.mastered = result.correct;
+          moduleState.completed = moduleState.completed || result.correct || moduleState.explanationViewed;
+          moduleState.feedback = result.feedback;
+          moduleState.hintVisible = moduleState.hintVisible;
+          render();
+        }
+
+        function evaluateModule(module, moduleState) {
+          switch (module.exercise.type) {
+            case "matching":
+              return evaluateMatching(module, moduleState);
+            case "single-choice":
+              return evaluateSingleChoice(module, moduleState);
+            case "box-builder":
+              return evaluateBoxBuilder(module, moduleState, module.exercise);
+            case "compound":
+              return evaluateCompound(moduleState);
+            case "multi-choice":
+              return evaluateMultiChoice(module, moduleState);
+            default:
+              return {
+                correct: false,
+                feedback: {
+                  kind: "error",
+                  title: "暂时无法判题",
+                  message: "该题型当前没有配置判题逻辑。"
+                }
+              };
+          }
+        }
+
+        function evaluateMatching(module, moduleState) {
+          const mistakes = [];
+
+          module.exercise.rows.forEach((row) => {
+            const value = moduleState.answers[row.key];
+            if (!value) {
+              mistakes.push(`“${stripBackticks(row.label)}”还没有选择答案。`);
+              return;
+            }
+            if (value !== row.answer) {
+              mistakes.push(`“${stripBackticks(row.label)}”应当对应 ${row.answer}。`);
+            }
+          });
+
+          if (mistakes.length === 0) {
+            return {
+              correct: true,
+              feedback: {
+                kind: "success",
+                title: "回答正确",
+                message: module.id === "m2"
+                  ? "盒子数已经对应正确。记住“盒子数 × 2 = 最大电子数”，前后两节就连起来了。"
+                  : "四种亚层的容量已经全部对应正确。后面看到周期表宽度时，可以直接把这些数字联想起来。"
+              }
+            };
+          }
+
+          return {
+            correct: false,
+            feedback: {
+              kind: "error",
+              title: "还有几项没有对上",
+              message: mistakes.join("<br />")
+            }
+          };
+        }
+
+        function evaluateSingleChoice(module, moduleState) {
+          const choice = moduleState.answers.choice;
+          if (!choice) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "尚未选择答案",
+                message: "先选出你认为正确的选项，再提交。"
+              }
+            };
+          }
+
+          if (module.exercise.correct.includes(choice)) {
+            return {
+              correct: true,
+              feedback: {
+                kind: "success",
+                title: "回答正确",
+                message: module.exercise.explanation
+              }
+            };
+          }
+
+          let message = module.exercise.explanation;
+          if (module.id === "m3") {
+            message = "本题错在把 `4s` 和 `3d` 的先后弄反了。入门通例中应先填 `4s`，后填 `3d`。";
+          } else if (module.id === "m4") {
+            message = "本题错因是忽略了“同轨道内可成对，但必须自旋相反”。`[↑↑]` 和 `[↓↓]` 都不符合泡利原理。";
+          } else if (module.id === "m6") {
+            message = "区块名称看的是最后一个电子进入哪类亚层。本题最后进入 `3d`，所以应归入 `d` 区。";
+          } else if (module.id === "m7") {
+            message = "第 4 周期之所以是 18，不是因为把第 4 层所有亚层简单相加，而是因为中间插入了 `3d`，所以应算 `4s + 3d + 4p`。";
+          }
+
+          return {
+            correct: false,
+            feedback: {
+              kind: "error",
+              title: "答案不正确",
+              message
+            }
+          };
+        }
+
+        function evaluateBoxBuilder(module, moduleState, exercise) {
+          const boxStates = normalizeBoxAnswers(moduleState.answers.boxes, exercise.boxCount);
+          return evaluateOccupancies(boxStates, exercise.targetOccupancies, exercise);
+        }
+
+        function evaluateCompound(moduleState) {
+          const variant = getCompoundVariant(moduleState);
+          const config = moduleState.answers.config;
+          const boxStates = normalizeBoxAnswers(moduleState.answers.boxes, variant.boxCount);
+
+          if (!config) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "还没完成步骤 1",
+                message: "请先选出该元素的电子排布式，再检查盒子图。"
+              }
+            };
+          }
+
+          if (config !== variant.correctConfig) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "排布式选错了",
+                message: `本题的正确排布应是 ${variant.correctConfig}。先把构造原理的顺序确认，再回头摆盒子图。`
+              }
+            };
+          }
+
+          const occupancyResult = evaluateOccupancies(boxStates, variant.targetOccupancies, {
+            wrongReasons: {
+              tooManyPairs: `${variant.subshell} 里配对过早了。应先把等能轨道单占，再开始配对。`,
+              notEnoughElectrons: `当前盒子图还没达到 ${variant.subshell} 需要的电子数。`,
+              overflow: `当前盒子图中的电子数已经超过 ${variant.subshell} 这道题所需。`
+            }
+          });
+
+          if (!occupancyResult.correct) {
+            return occupancyResult;
+          }
+
+          return {
+            correct: true,
+            feedback: {
+              kind: "success",
+              title: "综合题回答正确",
+              message: variant.explanation
+            }
+          };
+        }
+
+        function evaluateMultiChoice(module, moduleState) {
+          const mistakes = [];
+
+          module.exercise.questions.forEach((question) => {
+            const value = moduleState.answers[question.key];
+            if (!value) {
+              mistakes.push(`“${stripBackticks(question.title)}”还没有选择答案。`);
+              return;
+            }
+            if (!question.correct.includes(value)) {
+              mistakes.push(`“${stripBackticks(question.title)}”应选择能体现 \`${question.key === "cr" ? "d5" : "d10"}\` 稳定性的写法。`);
+            }
+          });
+
+          if (mistakes.length === 0) {
+            return {
+              correct: true,
+              feedback: {
+                kind: "success",
+                title: "特例判断正确",
+                message: "你已经把 `Cr` 与 `Cu` 这两个经典特例认出来了。记忆顺序仍然是：先掌握通例，再在最后补上 `Cr: d5`、`Cu: d10` 这两个例外。"
+              }
+            };
+          }
+
+          return {
+            correct: false,
+            feedback: {
+              kind: "error",
+              title: "特例还需要再记一遍",
+              message: mistakes.join("<br />") + "<br />本节重点不是推导全部细节，而是先把两个经典例外记准。"
+            }
+          };
+        }
+
+        function evaluateOccupancies(boxStates, targetOccupancies, exerciseConfig) {
+          const occupancies = boxStates.map((value) => (value === 2 ? 2 : value === 1 ? 1 : 0));
+          const totalElectrons = occupancies.reduce((sum, value) => sum + value, 0);
+          const targetTotal = targetOccupancies.reduce((sum, value) => sum + value, 0);
+          const pairCount = occupancies.filter((value) => value === 2).length;
+          const singlesCount = occupancies.filter((value) => value === 1).length;
+          const targetPairCount = targetOccupancies.filter((value) => value === 2).length;
+          const targetSinglesCount = targetOccupancies.filter((value) => value === 1).length;
+
+          if (totalElectrons < targetTotal) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "电子数还不够",
+                message: exerciseConfig.wrongReasons?.notEnoughElectrons || "当前盒子图里的电子数还没有达到题目要求。"
+              }
+            };
+          }
+
+          if (totalElectrons > targetTotal) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "电子数放多了",
+                message: exerciseConfig.wrongReasons?.overflow || "当前盒子图中的电子数已经超过题目要求。"
+              }
+            };
+          }
+
+          if (pairCount > targetPairCount || singlesCount < targetSinglesCount) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "配对时机不对",
+                message: exerciseConfig.wrongReasons?.tooManyPairs || "这里配对过早了。洪特规则要求先单占，再配对。"
+              }
+            };
+          }
+
+          const normalized = [...occupancies].sort((a, b) => b - a).join(",");
+          const normalizedTarget = [...targetOccupancies].sort((a, b) => b - a).join(",");
+
+          if (normalized !== normalizedTarget) {
+            return {
+              correct: false,
+              feedback: {
+                kind: "error",
+                title: "占据模式不正确",
+                message: "电子总数虽然对了，但占据模式还不符合本题要求。请重新检查哪些盒子应该先单占、哪些盒子才开始配对。"
+              }
+            };
+          }
+
+          return {
+            correct: true,
+            feedback: {
+              kind: "success",
+              title: "盒子图正确",
+              message: exerciseConfig.explanation || "占据模式已经符合规则。"
+            }
+          };
+        }
+
+        function getCompoundVariant(moduleState) {
+          return compoundBank.find((item) => item.key === moduleState.variantKey) || compoundBank[0];
+        }
+
+        function rotateCompoundVariant(moduleState) {
+          const currentIndex = compoundBank.findIndex((item) => item.key === moduleState.variantKey);
+          const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % compoundBank.length;
+          moduleState.variantKey = compoundBank[nextIndex].key;
+          moduleState.answers = {};
+          moduleState.feedback = null;
+          moduleState.hintVisible = false;
+          moduleState.explanationVisible = false;
+        }
+
+        function normalizeBoxAnswers(boxes, count) {
+          const next = Array.isArray(boxes) ? boxes.slice(0, count) : [];
+          while (next.length < count) {
+            next.push(0);
+          }
+          return next.map((value) => (value === 1 || value === 2 ? value : 0));
+        }
+
+        function renderSummaryMarkup() {
+          const completedCount = moduleDefinitions.filter((module) => state.modules[module.id].completed).length;
+          const firstTryCount = moduleDefinitions.filter((module) => state.modules[module.id].firstTryCorrect).length;
+          const masteredCount = moduleDefinitions.filter((module) => state.modules[module.id].mastered).length;
+          const reviewModules = moduleDefinitions.filter((module) => state.modules[module.id].attempted && !state.modules[module.id].mastered);
+          const allComplete = completedCount === moduleDefinitions.length;
+
+          return `
+            <section id="resultsSection" class="card-grid">
+              <div class="module-header">
+                <span class="module-chip">结果总结</span>
+                <h2>${allComplete ? "全部模块已完成" : "学习中途总结"}</h2>
+                <p>结果页记录三件事：你已经完成了多少模块、首次作答就答对了多少题、目前真正掌握了多少题。若有答错过的题，也会集中列在下方，方便回看。</p>
+              </div>
+              <section class="summary-card">
+                <div class="stats">
+                  <div class="stat">
+                    <span class="stat-value">${completedCount}/${moduleDefinitions.length}</span>
+                    <span class="stat-label">已完成模块数</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-value">${firstTryCount}</span>
+                    <span class="stat-label">首次答对数</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-value">${masteredCount}</span>
+                    <span class="stat-label">当前掌握题数</span>
+                  </div>
+                </div>
+              </section>
+              <section class="legend-card">
+                <h3 class="card-title">模块完成情况</h3>
+                <div class="review-list">
+                  ${moduleDefinitions
+                    .map((module) => {
+                      const moduleState = state.modules[module.id];
+                      const status = moduleState.completed
+                        ? moduleState.mastered
+                          ? "已掌握"
+                          : "已完成，建议回看"
+                        : moduleState.attempted
+                          ? "已尝试，尚未完成"
+                          : "未开始";
+                      return `
+                        <div class="review-item">
+                          <strong>${module.shortId} ${module.title}</strong><br />
+                          状态：${status}；尝试次数：${moduleState.attempts}；首次答对：${moduleState.firstTryCorrect ? "是" : "否"}
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </section>
+              <section class="legend-card">
+                <h3 class="card-title">错题回顾</h3>
+                ${
+                  reviewModules.length > 0
+                    ? `
+                      <div class="review-list">
+                        ${reviewModules
+                          .map((module) => `
+                            <div class="review-item">
+                              <strong>${module.shortId} ${module.title}</strong><br />
+                              最近状态：${state.modules[module.id].feedback?.title || "尚未记录反馈"}。建议回看本节解析，再重新作答。
+                            </div>
+                          `)
+                          .join("")}
+                      </div>
+                    `
+                    : '<p class="footer-note">目前没有未掌握的已作答模块。若还没全部完成，可以继续按顺序学习。</p>'
+                }
+              </section>
+              <section class="legend-card">
+                <h3 class="card-title">学习建议</h3>
+                <p class="footer-note">
+                  ${formatInlineText("若基础模块仍有混淆，先回到 `M3`、`M4`、`M5` 复盘通例：先看填充顺序，再分清泡利原理与洪特规则。`M9` 的 `Cr`、`Cu` 特例应放在最后背，不要提前打乱前面的通例框架。")}
+                </p>
+              </section>
+              <div class="module-nav">
+                <div class="module-nav-group">
+                  <button class="button button-soft" id="backToLearningBtn" type="button">返回学习</button>
+                </div>
+              </div>
+            </section>
+          `;
+        }
+
+        function escapeHtml(value) {
+          return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+        }
+
+        function escapeAttr(value) {
+          return escapeHtml(value).replaceAll('"', "&quot;");
+        }
+
+        function formatInlineText(value) {
+          if (!value) {
+            return "";
+          }
+
+          return escapeHtml(String(value)).replace(/`([^`]+)`/g, "<code>$1</code>");
+        }
+
+        function formatInlineWithBreaks(value) {
+          if (!value) {
+            return "";
+          }
+
+          return String(value)
+            .split(/<br\s*\/?>/i)
+            .map((part) => formatInlineText(part))
+            .join("<br />");
+        }
+
+        function stripBackticks(value) {
+          return String(value).replaceAll("`", "");
+        }
+      })();
+    </script>
+  </body>
+</html>
